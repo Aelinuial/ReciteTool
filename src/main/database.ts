@@ -5,6 +5,7 @@ import { app } from 'electron'
 
 let db: SqlJsDatabase
 let dbPath: string
+let inTransaction = false
 
 function saveDb(): void {
   const data = db.export()
@@ -98,11 +99,14 @@ export function queryOne(sql: string, params: SqlJsDatabase.BindParams = []): Re
 
 export function execute(sql: string, params: SqlJsDatabase.BindParams = []): void {
   db.run(sql, params)
-  saveDb()
+  if (!inTransaction) {
+    saveDb()
+  }
 }
 
 export function transaction(fn: () => void): void {
   db.run('BEGIN')
+  inTransaction = true
   try {
     fn()
     db.run('COMMIT')
@@ -110,5 +114,7 @@ export function transaction(fn: () => void): void {
   } catch (e) {
     db.run('ROLLBACK')
     throw e
+  } finally {
+    inTransaction = false
   }
 }

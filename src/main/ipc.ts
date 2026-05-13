@@ -28,7 +28,16 @@ export function registerIpcHandlers(): void {
     const fp = filePath || await openCsvDialog()
     if (!fp) return { count: 0 }
 
-    const content = fs.readFileSync(fp, 'utf-8')
+    const content = (() => {
+      try {
+        return fs.readFileSync(fp, 'utf-8')
+      } catch (e) {
+        return null
+      }
+    })()
+    if (content === null) {
+      return { count: 0, error: `Failed to read file: ${fp}` }
+    }
     const lines = content.trim().split('\n')
     let count = 0
 
@@ -125,14 +134,7 @@ export function registerIpcHandlers(): void {
   // --- File Dialog ---
 
   ipcMain.handle('dialog:openCsv', async () => {
-    const result = await dialog.showOpenDialog({
-      filters: [
-        { name: 'CSV/TSV Files', extensions: ['csv', 'tsv', 'txt'] },
-        { name: 'All Files', extensions: ['*'] }
-      ],
-      properties: ['openFile']
-    })
-    return result.canceled ? null : result.filePaths[0]
+    return await openCsvDialog()
   })
 }
 
