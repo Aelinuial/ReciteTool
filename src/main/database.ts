@@ -16,8 +16,13 @@ export async function initDatabase(): Promise<void> {
   dbPath = path.join(app.getPath('userData'), 'recite-tool.db')
 
   if (fs.existsSync(dbPath)) {
-    const buffer = fs.readFileSync(dbPath)
-    db = new SQL.Database(buffer)
+    try {
+      const buffer = fs.readFileSync(dbPath)
+      db = new SQL.Database(buffer)
+    } catch (e) {
+      console.error('Failed to load existing database, creating a fresh one:', e)
+      db = new SQL.Database()
+    }
   } else {
     db = new SQL.Database()
   }
@@ -61,28 +66,34 @@ export async function initDatabase(): Promise<void> {
 
 export function queryAll(sql: string, params: SqlJsDatabase.BindParams = []): Record<string, unknown>[] {
   const stmt = db.prepare(sql)
-  if (params && Array.isArray(params) && params.length > 0) {
-    stmt.bind(params)
+  try {
+    if (params) {
+      stmt.bind(params)
+    }
+    const rows: Record<string, unknown>[] = []
+    while (stmt.step()) {
+      rows.push(stmt.getAsObject() as Record<string, unknown>)
+    }
+    return rows
+  } finally {
+    stmt.free()
   }
-  const rows: Record<string, unknown>[] = []
-  while (stmt.step()) {
-    rows.push(stmt.getAsObject() as Record<string, unknown>)
-  }
-  stmt.free()
-  return rows
 }
 
 export function queryOne(sql: string, params: SqlJsDatabase.BindParams = []): Record<string, unknown> | null {
   const stmt = db.prepare(sql)
-  if (params && Array.isArray(params) && params.length > 0) {
-    stmt.bind(params)
+  try {
+    if (params) {
+      stmt.bind(params)
+    }
+    let row: Record<string, unknown> | null = null
+    if (stmt.step()) {
+      row = stmt.getAsObject() as Record<string, unknown>
+    }
+    return row
+  } finally {
+    stmt.free()
   }
-  let row: Record<string, unknown> | null = null
-  if (stmt.step()) {
-    row = stmt.getAsObject() as Record<string, unknown>
-  }
-  stmt.free()
-  return row
 }
 
 export function execute(sql: string, params: SqlJsDatabase.BindParams = []): void {
