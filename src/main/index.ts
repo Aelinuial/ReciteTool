@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'path'
+import { initDatabase } from './database'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -7,10 +8,10 @@ function createWindow(): void {
     height: 600,
     alwaysOnTop: true,
     webPreferences: {
+      sandbox: true,
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
+      nodeIntegration: false
     }
   })
 
@@ -21,7 +22,10 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(createWindow)
+app.whenReady().then(async () => {
+  await initDatabase()
+  createWindow()
+})
 
 app.on('window-all-closed', () => {
   app.quit()
