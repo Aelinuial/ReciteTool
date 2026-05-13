@@ -1,3 +1,65 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Segoe UI', system-ui, sans-serif; background: #1a1a2e; color: #e0e0e0; }
-.app { display: flex; height: 100vh; }
+html, body, #root { height: 100%; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  overflow: hidden;
+  user-select: none;
+}
+
+.app {
+  display: flex;
+  height: 100vh;
+}
+
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: #16213e;
+  border-right: 1px solid #0f3460;
+  transition: margin-left 0.2s;
+  overflow: hidden;
+}
+.sidebar.closed {
+  margin-left: -260px;
+  min-width: 0;
+}
+
+.main-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #0f3460;
+  border-bottom: 1px solid #1a1a4e;
+}
+
+.toolbar button {
+  background: #1a1a4e;
+  color: #e0e0e0;
+  border: 1px solid #333;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.toolbar button:hover { background: #2a2a6e; }
+
+.mode-btn.active {
+  background: #e94560;
+  border-color: #e94560;
+}
+
+.progress {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  color: #aaa;
+}
