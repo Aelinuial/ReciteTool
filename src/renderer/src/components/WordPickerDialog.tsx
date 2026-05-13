@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import type { Word } from '../types'
 import './WordPickerDialog.css'
 
@@ -14,15 +14,19 @@ export default function WordPickerDialog({ onAdd, onClose }: Props) {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    window.api.getAllWords().then(setAllWords)
+    window.api.getAllWords()
+      .then(setAllWords)
+      .catch(e => console.error('Failed to load words:', e))
   }, [])
 
-  const filtered = search
-    ? allWords.filter(w =>
-        w.word.toLowerCase().includes(search.toLowerCase()) ||
-        w.meaning.includes(search)
-      )
-    : allWords
+  const filtered = useMemo(() => {
+    if (!search) return allWords
+    const lower = search.toLowerCase()
+    return allWords.filter(w =>
+      w.word.toLowerCase().includes(lower) ||
+      w.meaning.includes(search)
+    )
+  }, [allWords, search])
 
   const toggle = (id: number) => {
     const next = new Set(selected)

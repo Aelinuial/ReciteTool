@@ -19,8 +19,11 @@ export default function App() {
   const loadDailyPlan = useCallback(async () => {
     const words = await window.api.getDailyPlan(today)
     setDailyWords(words)
-    if (words.length === 0) setCurrentIndex(0)
-    else if (currentIndex >= words.length) setCurrentIndex(words.length - 1)
+    setCurrentIndex(prev => {
+      if (words.length === 0) return 0
+      if (prev >= words.length) return words.length - 1
+      return prev
+    })
   }, [today])
 
   useEffect(() => {
@@ -33,40 +36,52 @@ export default function App() {
   const toggleDailyPanel = () => setShowDailyPanel(p => !p)
 
   const handleImport = async () => {
-    const filePath = await window.api.openFileDialog()
-    if (filePath) {
-      const result = await window.api.importWords(filePath)
-      alert(`Imported ${result.count} words`)
+    try {
+      const filePath = await window.api.openFileDialog()
+      if (filePath) {
+        const result = await window.api.importWords(filePath)
+        alert(`Imported ${result.count} words`)
+      }
+    } catch (e) {
+      alert('Import failed: ' + String(e))
     }
   }
 
   const handleEbbinghaus = async () => {
-    const words = await window.api.getEbbinghausRecommendations(today)
-    if (words.length === 0) {
-      alert('No words due for review today')
-      return
+    try {
+      const words = await window.api.getEbbinghausRecommendations(today)
+      if (words.length === 0) {
+        alert('No words due for review today')
+        return
+      }
+      const ids = words.map(w => w.id)
+      await window.api.clearDailyPlan(today)
+      await window.api.addToDailyPlan(today, ids)
+      await loadDailyPlan()
+    } catch (e) {
+      alert('Failed to load recommendations: ' + String(e))
     }
-    const ids = words.map(w => w.id)
-    await window.api.clearDailyPlan(today)
-    await window.api.addToDailyPlan(today, ids)
-    await loadDailyPlan()
   }
 
   const handleManualAdd = async (wordIds: number[]) => {
-    await window.api.addToDailyPlan(today, wordIds)
-    setShowWordPicker(false)
-    await loadDailyPlan()
+    try {
+      await window.api.addToDailyPlan(today, wordIds)
+      setShowWordPicker(false)
+      await loadDailyPlan()
+    } catch (e) {
+      alert('Failed to add words: ' + String(e))
+    }
   }
 
   // Global keyboard handler
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft' && currentIndex > 0) {
-        setCurrentIndex(i => i - 1)
+      if (e.key === 'ArrowLeft') {
+        setCurrentIndex(i => i > 0 ? i - 1 : i)
         return
       }
-      if (e.key === 'ArrowRight' && currentIndex < dailyWords.length - 1) {
-        setCurrentIndex(i => i + 1)
+      if (e.key === 'ArrowRight') {
+        setCurrentIndex(i => i < dailyWords.length - 1 ? i + 1 : i)
         return
       }
       if (e.key === ' ') {
@@ -75,17 +90,17 @@ export default function App() {
         return
       }
       if (testMode && e.key === 'ArrowUp' && currentWord) {
-        window.api.logReview(currentWord.id, 'pass')
+        window.api.logReview(currentWord.id, 'pass').catch(() => {})
         return
       }
       if (testMode && e.key === 'ArrowDown' && currentWord) {
-        window.api.logReview(currentWord.id, 'fail')
+        window.api.logReview(currentWord.id, 'fail').catch(() => {})
         return
       }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [currentIndex, dailyWords.length, testMode, currentWord])
+  }, [dailyWords.length, testMode])
 
   return (
     <div className="app">
