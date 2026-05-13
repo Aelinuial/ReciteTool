@@ -1,6 +1,6 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'path'
-import { initDatabase } from './database'
+import { initDatabase, queryAll } from './database'
 import { registerIpcHandlers } from './ipc'
 
 function createWindow(): void {
@@ -25,6 +25,8 @@ function createWindow(): void {
 
 app.whenReady().then(async () => {
   await initDatabase()
+  const count = queryAll('SELECT COUNT(*) as cnt FROM words')
+  console.log(`Database ready. ${(count[0] as any).cnt} words loaded.`)
   registerIpcHandlers()
   createWindow()
 })
