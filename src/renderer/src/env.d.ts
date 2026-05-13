@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
 
+import type { Api } from './types'
+
 declare global {
   interface Window {
-    api: { ping: () => string }
+    api: Api
   }
 }
 
